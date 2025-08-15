@@ -1,0 +1,82 @@
+#include <Servo.h>
+
+// Pinos
+const int trigPin = 8;
+const int echoPin = 9;
+const int ledVermelho = 10;
+const int ledVerde = 11;
+const int pinoServo1 = 5;
+const int pinoServo2 = 6;
+
+// Componentes
+Servo servo1;
+Servo servo2;
+
+// Estados
+bool ponteLevantada = false;
+const unsigned long debounceDelay = 500;
+unsigned long ultimoTempoSensor = 0;
+
+// Distância mínima para levantar a ponte (em cm)
+const int distanciaMinima = 15;
+
+void setup() {
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  pinMode(ledVermelho, OUTPUT);
+  pinMode(ledVerde, OUTPUT);
+
+  servo1.attach(pinoServo1);
+  servo2.attach(pinoServo2);
+
+  descerPonte();
+}
+
+void loop() {
+  unsigned long tempoAtual = millis();
+
+  // Leitura do sensor ultrassônico
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+  long duracao = pulseIn(echoPin, HIGH);
+  int distancia = duracao * 0.034 / 2; // cm
+
+  // Verifica se passou tempo suficiente desde a última ação
+  if (tempoAtual - ultimoTempoSensor > debounceDelay) {
+    if (distancia <= distanciaMinima && !ponteLevantada) {
+      subirPonte();
+      ultimoTempoSensor = tempoAtual;
+    } else if (distancia > distanciaMinima && ponteLevantada) {
+      descerPonte();
+      ultimoTempoSensor = tempoAtual;
+    }
+  }
+
+  delay(50); // pequeno atraso para estabilidade (variando de 3 em 3 graus para ajustar a velocidade)
+}
+
+void subirPonte() {
+  for (int ang = 0; ang <= 90; ang += 3) {
+    servo1.write(ang);
+    servo2.write(90 - ang);
+    delay(30);
+  }
+  ponteLevantada = true;
+  digitalWrite(ledVermelho, HIGH);
+  digitalWrite(ledVerde, LOW);
+}
+
+void descerPonte() {
+  for (int ang = 90; ang >= 0; ang -= 3) {
+    servo1.write(ang);
+    servo2.write(90 - ang);
+    delay(30);
+  }
+  ponteLevantada = false;
+  digitalWrite(ledVermelho, LOW);
+  digitalWrite(ledVerde, HIGH);
+}
